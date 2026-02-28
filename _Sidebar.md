@@ -1,6 +1,6 @@
 **[Home](Home)**
 
-**Documentation (EN)**
+**[English](Guide)**
 * [Installation](Installation)
 * [ResourceBuilder](Resource-Builder)
 * [PropertyProxy](Property-Proxy)
@@ -12,7 +12,7 @@
 * [Macros](Macros)
 * [Search Parameter Sources](Search-Parameter-Sources)
 
-**Documentação (PT)**
+**[Português](Guia-em-Portugues)**
 * [Instalação](pt-Installation)
 * [ResourceBuilder](pt-Resource-Builder)
 * [PropertyProxy](pt-Property-Proxy)
