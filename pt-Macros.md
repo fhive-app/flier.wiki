@@ -2,59 +2,87 @@
 
 # Macros
 
-Tanto `ResourceBuilder` quanto `SearchBuilder` usam `Illuminate\Support\Traits\Macroable`. Isso significa que qualquer código pode registrar novos métodos neles no momento do boot — sem subclasses, sem modificar o pacote.
+Tanto `ResourceBuilder` quanto `SearchBuilder` usam `Illuminate\Support\Traits\Macroable`. Isso significa que qualquer código pode registrar novos métodos neles no momento do boot — sem subclasses, sem modificar o código-fonte do pacote.
 
-É assim que o Flier permanece pequeno enquanto suporta operações específicas de domínio (lookups de terminologia, execução de SQL on FHIR, etc.) por meio de módulos separados.
+É assim que o Flier permanece pequeno enquanto suporta operações específicas de domínio (lookups de terminologia, execução de SQL on FHIR, etc.) por meio de módulos separados que registram macros em seus próprios `ServiceProvider::boot()`.
 
 ## Registrando uma macro
+
+Chame o método estático `::macro($name, $closure)` em `ResourceBuilder` ou `SearchBuilder` a partir de um método `ServiceProvider::boot()`.
+
+Dentro do closure, `$this` se refere à instância do builder. Adicione um docblock `/** @var ResourceBuilder $this */` para obter inferência de tipos na IDE.
 
 ```php
 use FHIR\Flier\Builder\ResourceBuilder;
 
-// Em um ServiceProvider::boot()
-ResourceBuilder::macro('resumir', function (): string {
+// In a ServiceProvider::boot()
+ResourceBuilder::macro('summarize', function (): string {
     /** @var ResourceBuilder $this */
-    return "{$this->getResourceType()} — {$this->name()->value()[0]['family']} " .
-           "({$this->birthDate()->value()})";
+    // $this is the ResourceBuilder instance — all its methods are available
+    $family    = $this->name()->value()[0]['family'] ?? 'Unknown';
+    $birthDate = $this->birthDate()->value() ?? 'Unknown';
+
+    return "{$this->getResourceType()} — {$family} ({$birthDate})";
 });
 
-// Uso
-echo Flier::resource('Patient', $patient)->resumir();
-// → "Patient — Silva (1990-03-15)"
+// Uso em qualquer lugar no código da aplicação
+$patient = ['resourceType' => 'Patient', 'name' => [['family' => 'Silva']], 'birthDate' => '1990-03-15'];
+
+echo Flier::resource('Patient', $patient)->summarize();
+// => 'Patient — Silva (1990-03-15)'
 ```
 
-O docblock `/** @var ResourceBuilder $this */` diz à sua IDE o que é `$this` dentro do closure.
+Macros podem encadear com métodos existentes do builder. Se a sua macro retornar `$this`, quem a chamou pode continuar encadeando:
+
+```php
+ResourceBuilder::macro('marcarAtivo', function (): static {
+    /** @var ResourceBuilder $this */
+    return $this->status()->replace('active');
+    // returns the ResourceBuilder, so chaining works
+});
+
+$result = Flier::resource('Patient', $patient)
+    ->marcarAtivo()            // macro — sets status = 'active'
+    ->birthDate('1990-03-15') // regular __call setter
+    ->toArray();
+```
 
 ## Protegendo o registro
 
-Se seu módulo é opcional (pode não estar sempre instalado junto com o Flier), proteja o registro:
+Se o seu módulo é opcional — pode não estar sempre instalado junto com o Flier — proteja o registro para que ele só rode quando `ResourceBuilder` (ou `SearchBuilder`) estiver disponível:
 
 ```php
 private function registrarMacrosFlier(): void
 {
+    // Skip silently if Flier is not installed
     if (! class_exists(ResourceBuilder::class)) {
         return;
     }
 
     ResourceBuilder::macro('meuMetodo', function (): mixed {
-        // ...
+        /** @var ResourceBuilder $this */
+        // sua lógica de macro
     });
 }
 ```
 
+Chame esse método com guard a partir do `ServiceProvider::boot()`.
+
 ## Prioridade das macros
 
-Macros têm prioridade sobre o magic de propriedades FHIR. Se você registrar uma macro chamada `status`, chamar `->status()` sempre invocará a macro — não o handler `__call`. Tenha isso em mente ao nomear macros.
+Macros têm prioridade sobre o magic de propriedades FHIR via `__call`. Se você registrar uma macro chamada `status`, chamar `->status()` sempre invocará a macro — não o handler `__call` que retorna um `PropertyProxy`.
+
+Tenha isso em mente ao nomear macros. Evite nomes que correspondam a propriedades FHIR comuns a menos que substituir o comportamento padrão seja intencional.
 
 ## Macros nativas dos módulos Fhive
 
+Essas macros são registradas automaticamente quando o módulo Fhive correspondente é instalado junto com o Flier:
+
 | Módulo | Macro | Disponível em | Descrição |
 |---|---|---|---|
-| `fhive/terminology` | `lookup()` | `ResourceBuilder` | Inicia uma operação `$lookup` em um CodeSystem |
-| `fhive/terminology` | `expand()` | `ResourceBuilder` | Expande um ValueSet |
-| `fhive/terminology` | `validateCode($code)` | `ResourceBuilder` | Valida um código |
-| `fhive/sql-on-fhir` | `run($recursos)` | `ResourceBuilder` | Executa uma ViewDefinition em memória |
+| `fhive/terminology` | `lookup()` | `ResourceBuilder` | Inicia uma operação `$lookup` em um CodeSystem — veja docs de terminologia |
+| `fhive/terminology` | `expand()` | `ResourceBuilder` | Expande um ValueSet — retorna a expansão |
+| `fhive/terminology` | `validateCode($code)` | `ResourceBuilder` | Valida um código contra um CodeSystem ou ValueSet |
+| `fhive/sql-on-fhir` | `run($resources)` | `ResourceBuilder` | Executa uma ViewDefinition em memória contra os recursos fornecidos |
 
----
-
-[← Parseando Respostas](pt-Parsing-Responses) | [Próximo → Fontes de Parâmetros](pt-Search-Parameter-Sources)
+Cada `ServiceProvider::boot()` de módulo registra suas macros usando o padrão com guard mostrado acima, então são seguros para instalar de forma independente.

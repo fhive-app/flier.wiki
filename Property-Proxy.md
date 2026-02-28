@@ -2,34 +2,89 @@
 
 # PropertyProxy
 
-Calling a property method **without arguments** returns a `PropertyProxy` — a small immutable cursor that gives you control over what operation gets recorded.
+Calling a property method **without arguments** does not record any operation — instead, it returns a `PropertyProxy`. A `PropertyProxy` is a small immutable cursor that gives you precise control over what operation gets recorded for that specific property.
+
+This is the mechanism that distinguishes "set this value" from "replace this value", "delete this value", or "read this value without mutating anything".
+
+## PropertyProxy terminal methods
+
+`PropertyProxy` exposes three terminal methods that record an operation and return the parent `ResourceBuilder`, and one read method that records nothing:
+
+```php
+// ->propertyName() with NO value returns a PropertyProxy
+// PropertyProxy exposes four methods:
+
+$builder->status()->replace('final');   // records ReplaceOperation; returns ResourceBuilder
+$builder->status()->add('amended');     // records AddOperation; returns ResourceBuilder
+$builder->deceased()->delete();         // records DeleteOperation; returns ResourceBuilder
+$value = $builder->name()->value();     // reads the current value; records nothing
+```
+
+`replace()`, `add()`, and `delete()` all return the parent `ResourceBuilder`, so you can keep chaining immediately after them.
+
+## Reading a value
+
+`->value()` reads the current property value from the raw data without recording any operation. It is safe to call at any point during a chain.
 
 ```php
 $builder = Flier::resource('Patient', $existing);
 
-// Delete a property
-$builder->deceased()->delete();
-
-// Replace a property's value
-$builder->status()->replace('active');
-
-// Read the current value without recording any operation
+// Read the current name without mutating anything
 $currentName = $builder->name()->value();
+// => [['family' => 'Costa', 'given' => ['Mariana']]]
 
-// Cast to string
-echo $builder->birthDate(); // calls __toString() on the proxy
+// Read birthDate as a string (calls __toString on the proxy)
+echo $builder->birthDate();
+// => '1992-08-10'
 ```
 
-`delete()` and `replace()` both return the parent `ResourceBuilder`, so you can keep chaining:
+## Chaining after PropertyProxy
+
+Because `replace()`, `add()`, and `delete()` return the parent `ResourceBuilder`, you can chain multiple property edits fluently:
 
 ```php
-Flier::resource('Patient', $existing)
-    ->deceased()->delete()
-    ->status()->replace('active')
-    ->gender()->replace('female')
+$updated = Flier::resource('Patient', $existing)
+    ->deceased()->delete()          // remove the deceased property
+    ->status()->replace('active')   // replace status with 'active'
+    ->gender()->replace('female')   // replace gender with 'female'
     ->toArray();
+// => existing data minus 'deceased', with status='active', gender='female'
 ```
 
----
+## Why this matters for FHIRPath Patch
 
-[← ResourceBuilder](Resource-Builder) | [Next → Operations](Operations)
+The distinction between `->prop($value)` and `->prop()->replace($value)` is significant when you generate a FHIRPath Patch document via `asFHIRPatch()`:
+
+- `->status('active')` records an `AddOperation` → becomes `"type": "add"` in the Patch document.
+- `->status()->replace('active')` records a `ReplaceOperation` → becomes `"type": "replace"` in the Patch document.
+
+When sending a `PATCH` request to a FHIR server, `replace` is the semantically correct operation for updating an existing property. Use `->prop()->replace($value)` when you know the property already exists on the resource. See [FHIRPath Patch](FHIRPath-Patch) for the full document structure.
+
+## Complete example
+
+```php
+use FHIR\Flier\Flier;
+
+$existing = [
+    'resourceType' => 'Patient',
+    'id'           => 'p1',
+    'status'       => 'preliminary',
+    'deceased'     => false,
+    'gender'       => 'male',
+];
+
+$result = Flier::resource('Patient', $existing)
+    ->deceased()->delete()           // remove deceased
+    ->status()->replace('final')     // replace status (was 'preliminary')
+    ->gender()->replace('female')    // replace gender
+    ->note()->add([['text' => 'Updated via Flier']])  // add new property
+    ->toArray();
+// => [
+//     'resourceType' => 'Patient',
+//     'id'           => 'p1',
+//     'status'       => 'final',
+//     'gender'       => 'female',
+//     'note'         => [['text' => 'Updated via Flier']],
+// ]
+// (deceased is gone)
+```

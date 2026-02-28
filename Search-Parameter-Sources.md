@@ -2,37 +2,51 @@
 
 # Search Parameter Sources
 
-Flier includes a source registration system that lets modules declare which `SearchParameter` definitions they own. This is used by `fhive/flier-storage` when indexing resources — but the source API itself is open-source and available to anyone.
+Flier includes a source registration system that lets modules declare which `SearchParameter` definitions they own. A `SearchParameter` definition describes how a specific search parameter maps to data in a FHIR resource — it has a `code` (the parameter name), a `type` (string, token, date, etc.), and a `expression` (a FHIRPath expression pointing to the data).
+
+This registry is used by `fhive/flier-storage` when indexing resources for search. The source API itself is part of Flier's open-source layer and is available to any code that needs it.
 
 ## The contract
+
+Any class that acts as a source must implement `FHIRSearchParameterSource`:
 
 ```php
 namespace FHIR\Flier\Contracts;
 
 interface FHIRSearchParameterSource
 {
-    /** @return list<FHIRSearchParameter> */
+    /**
+     * Returns the search parameter definitions for the given FHIR resource type.
+     *
+     * @return list<FHIRSearchParameter>
+     */
     public function forType(string $resourceType): array;
 }
 ```
 
-`FHIRSearchParameter` is a value object with `code`, `type`, and `expression` (a FHIRPath expression).
+`FHIRSearchParameter` is a value object with three fields:
+
+- `code` — the search parameter name used in queries (e.g. `'family'`)
+- `type` — the FHIR search type: `'string'`, `'token'`, `'date'`, `'number'`, `'reference'`, `'quantity'`, `'uri'`, `'composite'`, `'special'`
+- `expression` — the FHIRPath expression that locates the data (e.g. `'Patient.name.family'`)
 
 ## Registering a source
 
-Call `Flier::registerSearchParameterSource()` from any module's `boot()` method. This is safe to call multiple times from multiple modules.
+Call `Flier::registerSearchParameterSource($source)` from any module's `ServiceProvider::boot()` method. It is safe to call from multiple modules — each call adds to the same `CompositeSearchParameterSource` singleton.
 
 ```php
 use FHIR\Flier\Flier;
 use FHIR\Flier\Sources\InMemorySearchParameterSource;
+use FHIR\Flier\ValueObjects\SearchParam;
 
 public function boot(): void
 {
+    // Register search parameters for a custom resource type 'HospitalBed'
     Flier::registerSearchParameterSource(
         InMemorySearchParameterSource::only('HospitalBed', [
-            new SearchParam(code: 'ward',  type: 'token',   expression: 'HospitalBed.ward'),
-            new SearchParam(code: 'floor', type: 'string',  expression: 'HospitalBed.floor'),
-            new SearchParam(code: 'date',  type: 'date',    expression: 'HospitalBed.date'),
+            new SearchParam(code: 'ward',  type: 'token',  expression: 'HospitalBed.ward'),
+            new SearchParam(code: 'floor', type: 'string', expression: 'HospitalBed.floor'),
+            new SearchParam(code: 'date',  type: 'date',   expression: 'HospitalBed.date'),
         ])
     );
 }
@@ -40,72 +54,95 @@ public function boot(): void
 
 ## InMemorySearchParameterSource
 
-The simplest source — holds parameters defined directly in code. Great for tests and for built-in resource types:
+`InMemorySearchParameterSource` is the simplest source — it holds parameters defined directly in PHP code. It is best suited for tests and for modules with a fixed set of parameters known at compile time.
 
 ```php
 use FHIR\Flier\Sources\InMemorySearchParameterSource;
+use FHIR\Flier\ValueObjects\SearchParam;
 
-// Single type (most common)
+// Single resource type — use the static factory method
 $source = InMemorySearchParameterSource::only('Patient', [
     new SearchParam(code: 'family', type: 'string', expression: 'Patient.name.family'),
+    new SearchParam(code: 'given',  type: 'string', expression: 'Patient.name.given'),
     new SearchParam(code: 'gender', type: 'token',  expression: 'Patient.gender'),
+    new SearchParam(code: 'birthdate', type: 'date', expression: 'Patient.birthDate'),
 ]);
 
-// Multiple types at once
+// Multiple resource types at once — pass an array keyed by resource type
 $source = new InMemorySearchParameterSource([
-    'Patient'     => [...],
-    'Observation' => [...],
+    'Patient' => [
+        new SearchParam(code: 'family', type: 'string', expression: 'Patient.name.family'),
+        new SearchParam(code: 'gender', type: 'token',  expression: 'Patient.gender'),
+    ],
+    'Observation' => [
+        new SearchParam(code: 'code',   type: 'token', expression: 'Observation.code'),
+        new SearchParam(code: 'status', type: 'token', expression: 'Observation.status'),
+    ],
 ]);
+
+// forType() returns only the parameters for the requested resource type
+$patientParams = $source->forType('Patient');
+// => [SearchParam(family, string, ...), SearchParam(gender, token, ...)]
+
+$missingParams = $source->forType('Encounter');
+// => []  (empty list if the type is not registered)
 ```
 
 ## CompositeSearchParameterSource
 
-`CompositeSearchParameterSource` aggregates multiple sources. Flier registers it as a singleton and binds `FHIRSearchParameterSource` to it. Every call to `Flier::registerSearchParameterSource()` adds to this composite.
+`CompositeSearchParameterSource` aggregates multiple sources into one. Flier registers it as a singleton in the Laravel container and binds `FHIRSearchParameterSource` to it. Every call to `Flier::registerSearchParameterSource()` adds a new source to this composite.
 
-When two sources define the same `code` for the same resource type, **the first registered wins**. Register higher-priority sources earlier in the boot sequence.
+When two sources define the same `code` for the same resource type, **the first registered wins**. Register higher-priority sources earlier in the boot sequence:
 
 ```php
 // In AppServiceProvider::boot() — runs before module providers
-Flier::registerSearchParameterSource($hardCodedOverrides); // wins on conflict
+// This source will win on any code conflict
+Flier::registerSearchParameterSource($hardCodedOverrides);
 
-// In a module ServiceProvider::boot()
-Flier::registerSearchParameterSource($moduleSource); // lower priority
+// In a module ServiceProvider::boot() — runs later
+// Lower priority — loses on conflict with earlier registrations
+Flier::registerSearchParameterSource($moduleSource);
 ```
+
+`forType()` on the composite calls `forType()` on each inner source in registration order and merges the results, deduplicating by `code`.
 
 ## Writing your own source
 
-If your search parameters live in a database, a file, or a remote service, implement `FHIRSearchParameterSource`:
+If your search parameters live in a database, a file, or a remote API, implement `FHIRSearchParameterSource` directly:
 
 ```php
 use FHIR\Flier\Contracts\FHIRSearchParameter;
 use FHIR\Flier\Contracts\FHIRSearchParameterSource;
+use FHIR\Flier\ValueObjects\SearchParam;
 
 class DatabaseSearchParameterSource implements FHIRSearchParameterSource
 {
-    /** @return list<FHIRSearchParameter> */
+    /**
+     * Loads search parameter definitions from the database for the given resource type.
+     *
+     * @return list<FHIRSearchParameter>
+     */
     public function forType(string $resourceType): array
     {
         return SearchParameterModel::query()
             ->where('resource_type', $resourceType)
             ->get()
             ->map(fn ($row) => new SearchParam(
-                code: $row->code,
-                type: $row->type,
+                code:       $row->code,
+                type:       $row->type,
                 expression: $row->expression,
             ))
             ->all();
+        // => list<SearchParam> loaded from the database
     }
 }
 ```
 
-Then register it:
+Register it once at boot time:
 
 ```php
+// In a ServiceProvider::boot()
 Flier::registerSearchParameterSource(app(DatabaseSearchParameterSource::class));
 ```
 
-> **FrankenPHP / Octane note:** Sources are registered during `boot()`, before any requests are served. The composite singleton is effectively immutable at runtime. This is intentional and safe — `add()` should never be called during a request.
-
----
-
-[← Macros](Macros)
+> **FrankenPHP / Octane note:** Sources are registered during `boot()`, before any requests are served. The `CompositeSearchParameterSource` singleton is effectively immutable at runtime — `add()` must never be called during a request. All source registration must happen at boot time.

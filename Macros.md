@@ -2,60 +2,87 @@
 
 # Macros
 
-Both `ResourceBuilder` and `SearchBuilder` use `Illuminate\Support\Traits\Macroable`. This means any code can register new methods on them at boot time — without subclassing, without modifying the package.
+Both `ResourceBuilder` and `SearchBuilder` use `Illuminate\Support\Traits\Macroable`. This means any code can register new methods on them at boot time — without subclassing, without modifying the package source.
 
-This is how Flier stays small while supporting domain-specific operations (terminology lookups, SQL on FHIR execution, etc.) through separate modules.
+This is how Flier stays small while supporting domain-specific operations (terminology lookups, SQL on FHIR execution, etc.) through separate modules that register macros in their own `ServiceProvider::boot()`.
 
 ## Registering a macro
 
+Call the static `::macro($name, $closure)` method on `ResourceBuilder` or `SearchBuilder` from a `ServiceProvider::boot()` method.
+
+Inside the closure, `$this` refers to the builder instance. Add a `/** @var ResourceBuilder $this */` docblock to get IDE type inference.
+
 ```php
 use FHIR\Flier\Builder\ResourceBuilder;
-use FHIR\Flier\Builder\SearchBuilder;
 
 // In a ServiceProvider::boot()
 ResourceBuilder::macro('summarize', function (): string {
     /** @var ResourceBuilder $this */
-    return "{$this->getResourceType()} with {$this->name()->value()[0]['family']} " .
-           "({$this->birthDate()->value()})";
+    // $this is the ResourceBuilder instance — all its methods are available
+    $family    = $this->name()->value()[0]['family'] ?? 'Unknown';
+    $birthDate = $this->birthDate()->value() ?? 'Unknown';
+
+    return "{$this->getResourceType()} — {$family} ({$birthDate})";
 });
 
-// Usage
+// Usage anywhere in application code
+$patient = ['resourceType' => 'Patient', 'name' => [['family' => 'Silva']], 'birthDate' => '1990-03-15'];
+
 echo Flier::resource('Patient', $patient)->summarize();
-// → "Patient with Silva (1990-03-15)"
+// => 'Patient — Silva (1990-03-15)'
 ```
 
-The `/** @var ResourceBuilder $this */` docblock tells your IDE what `$this` is inside the closure.
+Macros can chain with existing builder methods. If your macro returns `$this`, the caller can keep chaining:
+
+```php
+ResourceBuilder::macro('markActive', function (): static {
+    /** @var ResourceBuilder $this */
+    return $this->status()->replace('active');
+    // returns the ResourceBuilder, so chaining works
+});
+
+$result = Flier::resource('Patient', $patient)
+    ->markActive()             // macro — sets status = 'active'
+    ->birthDate('1990-03-15') // regular __call setter
+    ->toArray();
+```
 
 ## Guarding registration
 
-If your module is optional (might not always be installed alongside Flier), guard the registration:
+If your module is optional — it might not always be installed alongside Flier — guard the registration so it only runs when `ResourceBuilder` (or `SearchBuilder`) is available:
 
 ```php
 private function registerFlierMacros(): void
 {
+    // Skip silently if Flier is not installed
     if (! class_exists(ResourceBuilder::class)) {
         return;
     }
 
     ResourceBuilder::macro('myMethod', function (): mixed {
-        // ...
+        /** @var ResourceBuilder $this */
+        // your macro logic
     });
 }
 ```
 
+Call this guard method from your `ServiceProvider::boot()`.
+
 ## Macro priority
 
-Macros take priority over FHIR property magic. If you register a macro named `status`, calling `->status()` will always invoke the macro — not the `__call` handler. Keep this in mind when naming macros.
+Macros take priority over the FHIR property `__call` magic. If you register a macro named `status`, calling `->status()` will always invoke the macro — not the `__call` handler that returns a `PropertyProxy`.
+
+Keep this in mind when naming macros. Avoid names that match common FHIR property names unless overriding the default behavior is intentional.
 
 ## Built-in macros from Fhive modules
 
+These macros are registered automatically when the corresponding Fhive module is installed alongside Flier:
+
 | Module | Macro | Available on | Description |
 |---|---|---|---|
-| `fhive/terminology` | `lookup()` | `ResourceBuilder` | Start a `$lookup` operation on a CodeSystem |
-| `fhive/terminology` | `expand()` | `ResourceBuilder` | Expand a ValueSet |
-| `fhive/terminology` | `validateCode($code)` | `ResourceBuilder` | Validate a code |
-| `fhive/sql-on-fhir` | `run($resources)` | `ResourceBuilder` | Run a ViewDefinition in-memory |
+| `fhive/terminology` | `lookup()` | `ResourceBuilder` | Starts a `$lookup` operation on a CodeSystem — see terminology docs |
+| `fhive/terminology` | `expand()` | `ResourceBuilder` | Expands a ValueSet — returns the expansion |
+| `fhive/terminology` | `validateCode($code)` | `ResourceBuilder` | Validates a code against a CodeSystem or ValueSet |
+| `fhive/sql-on-fhir` | `run($resources)` | `ResourceBuilder` | Runs a ViewDefinition in-memory against the provided resources |
 
----
-
-[← Parsing Responses](Parsing-Responses) | [Next → Search Parameter Sources](Search-Parameter-Sources)
+Each module's `ServiceProvider::boot()` registers its macros using the guard pattern shown above, so they are safe to install independently.
