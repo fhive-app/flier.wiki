@@ -1,10 +1,10 @@
-[← Voltar ao início](Home) | [🇺🇸 English](Search-Parameter-Sources)
+[🇺🇸 English](Search-Parameter-Sources)
 
 # Fontes de Parâmetros de Busca
 
-O Flier inclui um sistema de registro de fontes que permite que módulos declarem quais definições de `SearchParameter` eles gerenciam. Uma definição de `SearchParameter` descreve como um parâmetro de busca específico mapeia para dados em um recurso FHIR — ela tem um `code` (nome do parâmetro), um `type` (string, token, date, etc.) e uma `expression` (expressão FHIRPath apontando para os dados).
+O Flier inclui um sistema de registro de fontes que permite que qualquer código declare quais parâmetros de busca se aplicam a quais tipos de recurso FHIR. Uma definição de `SearchParameter` tem um `code` (nome do parâmetro usado em queries), um `type` (string, token, date, etc.) e uma `expression` (expressão FHIRPath que aponta para o campo no recurso).
 
-Esse registro é usado pelo `fhive/flier-storage` ao indexar recursos para busca. A API de fontes em si faz parte da camada open-source do Flier e está disponível para qualquer código que precise dela.
+Você pode usar isso para alimentar um autocomplete em uma UI de busca, para validar queries antes de enviá-las a um servidor, ou para alimentar um índice de busca local na sua aplicação. A API faz parte da camada open-source do Flier e está disponível para qualquer código que precise dela.
 
 ## O contrato
 
@@ -107,6 +107,33 @@ Flier::registerSearchParameterSource($fonteModulo);
 `forType()` no composite chama `forType()` em cada fonte interna na ordem de registro e mescla os resultados, deduplicando por `code`.
 
 ## Escrevendo sua própria fonte
+
+Uma `SearchParameterSource` informa ao Flier quais parâmetros de busca se aplicam a quais tipos de recurso na sua aplicação. Você pode implementar uma para alimentar um autocomplete em uma UI, para validar queries antes de enviá-las a um servidor, ou para alimentar um índice de busca local.
+
+```php
+use FHIR\Flier\Contracts\FHIRSearchParameterSource;
+use FHIR\Flier\ValueObjects\SearchParam;
+
+class MinhaFonteDeParametros implements FHIRSearchParameterSource
+{
+    public function forType(string $resourceType): array
+    {
+        return match ($resourceType) {
+            'Patient' => [
+                new SearchParam(code: 'family',     type: 'string',    expression: 'Patient.name.family'),
+                new SearchParam(code: 'birthdate',  type: 'date',      expression: 'Patient.birthDate'),
+                new SearchParam(code: 'identifier', type: 'token',     expression: 'Patient.identifier'),
+            ],
+            'Observation' => [
+                new SearchParam(code: 'subject', type: 'reference', expression: 'Observation.subject'),
+                new SearchParam(code: 'code',    type: 'token',     expression: 'Observation.code'),
+                new SearchParam(code: 'date',    type: 'date',      expression: 'Observation.effective'),
+            ],
+            default => [],
+        };
+    }
+}
+```
 
 Se seus parâmetros de busca estão em um banco de dados, arquivo ou API remota, implemente `FHIRSearchParameterSource` diretamente:
 

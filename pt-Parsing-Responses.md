@@ -1,4 +1,4 @@
-[← Voltar ao início](Home) | [🇺🇸 English](Parsing-Responses)
+[🇺🇸 English](Parsing-Responses)
 
 # Parseando Respostas FHIR
 
@@ -34,7 +34,7 @@ $updated = Flier::from($response)
     ->note([['text' => 'Reviewed']]) // record an add operation
     ->useDriver(new FHIRHttpDriver('https://hapi.fhir.org/baseR4'))
     ->update();
-// Sends: PATCH /Patient/p1 with FHIRPath Patch document
+// Sends: PATCH /Patient/p1 with FHIR Patch Parameters resource
 // Returns: updated Patient array from server
 ```
 

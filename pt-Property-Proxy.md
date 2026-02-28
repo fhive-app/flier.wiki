@@ -1,8 +1,10 @@
-[← Voltar ao início](Home) | [🇺🇸 English](Property-Proxy)
+[🇺🇸 English](Property-Proxy)
 
 # PropertyProxy
 
-Chamar um método de propriedade **sem argumentos** não grava nenhuma operação — em vez disso, retorna um `PropertyProxy`. Um `PropertyProxy` é um pequeno cursor imutável que dá controle preciso sobre qual operação será gravada para aquela propriedade específica.
+Chamar um método de propriedade **sem argumentos** não grava nenhuma operação — em vez disso, retorna um `PropertyProxy`. Um `PropertyProxy` é um pequeno objeto intermediário que dá controle preciso sobre qual operação será gravada para aquela propriedade específica.
+
+Pense nele como uma chamada em dois passos: primeiro você nomeia a propriedade (`->status()`), depois diz o que fazer com ela (`.replace('active')`, `.delete()` ou `.value()`). Sem o segundo passo, nada é gravado.
 
 Esse é o mecanismo que distingue "definir este valor" de "substituir este valor", "deletar este valor", ou "ler este valor sem mutar nada".
 
@@ -51,14 +53,14 @@ $updated = Flier::resource('Patient', $existing)
 // => dados existentes sem 'deceased', com status='active', gender='female'
 ```
 
-## Por que isso importa para o FHIRPath Patch
+## Por que isso importa para o FHIR Patch
 
-A distinção entre `->prop($valor)` e `->prop()->replace($valor)` é significativa quando você gera um documento FHIRPath Patch via `asFHIRPatch()`:
+A distinção entre `->prop($valor)` e `->prop()->replace($valor)` é significativa quando você gera um recurso `Parameters` de FHIR Patch via `asFHIRPatch()`:
 
 - `->status('active')` grava um `AddOperation` → vira `"type": "add"` no documento Patch.
 - `->status()->replace('active')` grava um `ReplaceOperation` → vira `"type": "replace"` no documento Patch.
 
-Ao enviar uma requisição `PATCH` para um servidor FHIR, `replace` é a operação semanticamente correta para atualizar uma propriedade existente. Use `->prop()->replace($valor)` quando você sabe que a propriedade já existe no recurso do servidor. Veja [FHIRPath Patch](pt-FHIRPath-Patch) para a estrutura completa do documento.
+Ao enviar uma requisição `PATCH` para um servidor FHIR, `replace` é a operação semanticamente correta para atualizar uma propriedade existente. Use `->prop()->replace($valor)` quando você sabe que a propriedade já existe no recurso do servidor. Veja [FHIR Patch](pt-FHIRPath-Patch) para a estrutura completa do recurso `Parameters`.
 
 ## Exemplo completo
 

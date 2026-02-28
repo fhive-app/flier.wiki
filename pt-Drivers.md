@@ -1,4 +1,4 @@
-[← Voltar ao início](Home) | [🇺🇸 English](Drivers)
+[🇺🇸 English](Drivers)
 
 # Drivers
 
@@ -62,7 +62,7 @@ Flier::resource('Patient')
 
 ### update()
 
-Envia uma requisição `PATCH /{resourceType}/{id}` com um recurso `Parameters` de FHIRPath Patch construído a partir do log de operações.
+Envia uma requisição `PATCH /{resourceType}/{id}` com um recurso `Parameters` de FHIR Patch construído a partir do log de operações.
 
 ```php
 Flier::resource('Patient', ['resourceType' => 'Patient', 'id' => 'p1', 'status' => 'preliminary'])
@@ -71,7 +71,7 @@ Flier::resource('Patient', ['resourceType' => 'Patient', 'id' => 'p1', 'status' 
     ->useDriver($driver)
     ->update();
 // Sends: PATCH https://hapi.fhir.org/baseR4/Patient/p1
-// Body:  Parameters resource (FHIRPath Patch document)
+// Body:  Parameters resource (FHIR Patch request body)
 // Returns: updated Patient array from server response
 ```
 

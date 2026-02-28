@@ -1,4 +1,4 @@
-[← Voltar ao início](Home) | [🇺🇸 English](Operations)
+[🇺🇸 English](Operations)
 
 # Operações
 
@@ -6,13 +6,13 @@ Toda mutação que você faz pelo `ResourceBuilder` é gravada como um objeto de
 
 ## Os três tipos de operação
 
-| Operação | Criada por | Efeito em `data` | Tipo no FHIRPath Patch |
+| Operação | Criada por | Efeito em `data` | Tipo no FHIR Patch |
 |---|---|---|---|
 | `AddOperation` | `->prop($valor)` | Define `data['prop'] = $valor` | `add` |
 | `ReplaceOperation` | `->prop()->replace($valor)` | Define `data['prop'] = $valor` | `replace` |
 | `DeleteOperation` | `->prop()->delete()` | Remove `data['prop']` | `delete` |
 
-`AddOperation` e `ReplaceOperation` têm o mesmo efeito em memória — ambas definem o valor da propriedade. A diferença importa quando você gera um documento FHIRPath Patch (veja [FHIRPath Patch](pt-FHIRPath-Patch)): servidores FHIR tratam `add` e `replace` de forma diferente. Use `replace` quando você sabe que a propriedade já existe no recurso do servidor.
+`AddOperation` e `ReplaceOperation` têm o mesmo efeito em memória — ambas definem o valor da propriedade. A diferença importa quando você gera um recurso `Parameters` de FHIR Patch (veja [FHIR Patch](pt-FHIRPath-Patch)): servidores FHIR tratam `add` e `replace` de forma diferente. Use `replace` quando você sabe que a propriedade já existe no recurso do servidor.
 
 ## Inspecionando operações pendentes
 

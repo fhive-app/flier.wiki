@@ -1,8 +1,8 @@
-[← Back to Home](Home) | [🇧🇷 Português](pt-Macros)
+[🇧🇷 Português](pt-Macros)
 
 # Macros
 
-Both `ResourceBuilder` and `SearchBuilder` use `Illuminate\Support\Traits\Macroable`. This means any code can register new methods on them at boot time — without subclassing, without modifying the package source.
+Both `ResourceBuilder` and `SearchBuilder` use `Illuminate\Support\Traits\Macroable`. This is a Laravel trait that lets you add new methods to a class at runtime, without subclassing it or modifying the package source. You register a named closure, and from that point on you can call it as if it were a regular method on the class.
 
 This is how Flier stays small while supporting domain-specific operations (terminology lookups, SQL on FHIR execution, etc.) through separate modules that register macros in their own `ServiceProvider::boot()`.
 
@@ -10,15 +10,17 @@ This is how Flier stays small while supporting domain-specific operations (termi
 
 Call the static `::macro($name, $closure)` method on `ResourceBuilder` or `SearchBuilder` from a `ServiceProvider::boot()` method.
 
-Inside the closure, `$this` refers to the builder instance. Add a `/** @var ResourceBuilder $this */` docblock to get IDE type inference.
+Inside the closure, `$this` refers to the builder instance — the actual `ResourceBuilder` (or `SearchBuilder`) object that the macro was called on. PHP binds `$this` automatically when a Macroable closure is invoked. You can call any public method of the builder from inside the macro. Add a `/** @var ResourceBuilder $this */` docblock to get IDE type inference.
 
 ```php
 use FHIR\Flier\Builder\ResourceBuilder;
 
 // In a ServiceProvider::boot()
 ResourceBuilder::macro('summarize', function (): string {
+    // When a macro closure is called on a ResourceBuilder instance,
+    // PHP automatically binds $this to that ResourceBuilder.
+    // You can call any public method of ResourceBuilder from here.
     /** @var ResourceBuilder $this */
-    // $this is the ResourceBuilder instance — all its methods are available
     $family    = $this->name()->value()[0]['family'] ?? 'Unknown';
     $birthDate = $this->birthDate()->value() ?? 'Unknown';
 

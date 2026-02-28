@@ -1,10 +1,10 @@
-[← Back to Home](Home) | [🇧🇷 Português](pt-Search-Parameter-Sources)
+[🇧🇷 Português](pt-Search-Parameter-Sources)
 
 # Search Parameter Sources
 
-Flier includes a source registration system that lets modules declare which `SearchParameter` definitions they own. A `SearchParameter` definition describes how a specific search parameter maps to data in a FHIR resource — it has a `code` (the parameter name), a `type` (string, token, date, etc.), and a `expression` (a FHIRPath expression pointing to the data).
+Flier includes a source registration system that lets any code declare which search parameters apply to which FHIR resource types. A `SearchParameter` definition has a `code` (the parameter name used in queries), a `type` (string, token, date, etc.), and an `expression` (a FHIRPath expression pointing to the field in the resource).
 
-This registry is used by `fhive/flier-storage` when indexing resources for search. The source API itself is part of Flier's open-source layer and is available to any code that needs it.
+You might use this to drive autocomplete in a search UI, to validate search queries before sending them to a server, or to power a local search index in your application. The API is part of Flier's open-source layer and is available to any code that needs it.
 
 ## The contract
 
@@ -107,6 +107,33 @@ Flier::registerSearchParameterSource($moduleSource);
 `forType()` on the composite calls `forType()` on each inner source in registration order and merges the results, deduplicating by `code`.
 
 ## Writing your own source
+
+A `SearchParameterSource` tells Flier which search parameters apply to which resource types in your application. You can implement one to drive autocomplete in a UI, to validate search queries before sending them to a server, or to power a local search index.
+
+```php
+use FHIR\Flier\Contracts\FHIRSearchParameterSource;
+use FHIR\Flier\ValueObjects\SearchParam;
+
+class MyAppSearchParameterSource implements FHIRSearchParameterSource
+{
+    public function forType(string $resourceType): array
+    {
+        return match ($resourceType) {
+            'Patient' => [
+                new SearchParam(code: 'family',    type: 'string',    expression: 'Patient.name.family'),
+                new SearchParam(code: 'birthdate', type: 'date',      expression: 'Patient.birthDate'),
+                new SearchParam(code: 'identifier', type: 'token',   expression: 'Patient.identifier'),
+            ],
+            'Observation' => [
+                new SearchParam(code: 'subject', type: 'reference', expression: 'Observation.subject'),
+                new SearchParam(code: 'code',    type: 'token',     expression: 'Observation.code'),
+                new SearchParam(code: 'date',    type: 'date',      expression: 'Observation.effective'),
+            ],
+            default => [],
+        };
+    }
+}
+```
 
 If your search parameters live in a database, a file, or a remote API, implement `FHIRSearchParameterSource` directly:
 

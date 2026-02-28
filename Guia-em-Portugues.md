@@ -8,7 +8,7 @@ Guia completo do Flier, um SDK PHP fluente para FHIR no Laravel.
 2. [ResourceBuilder](pt-Resource-Builder)
 3. [PropertyProxy](pt-Property-Proxy)
 4. [Operações](pt-Operations)
-5. [FHIRPath Patch](pt-FHIRPath-Patch)
+5. [FHIR Patch](pt-FHIRPath-Patch)
 6. [SearchBuilder](pt-Search-Builder)
 7. [Drivers](pt-Drivers)
 8. [Parseando Respostas FHIR](pt-Parsing-Responses)

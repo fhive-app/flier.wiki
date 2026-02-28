@@ -1,8 +1,8 @@
-[← Voltar ao início](Home) | [🇺🇸 English](Resource-Builder)
+[🇺🇸 English](Resource-Builder)
 
 # ResourceBuilder
 
-O `ResourceBuilder` é o núcleo do Flier. Ele permite construir e editar recursos FHIR com uma API PHP fluente. Todo nome de propriedade FHIR vira um método via `__call`. As operações são gravadas como um log imutável e aplicadas somente quando você pede um resultado — nada é enviado até que você chame um método terminal.
+O `ResourceBuilder` é o núcleo do Flier. Ele permite construir e editar recursos FHIR com uma API PHP fluente. Todo nome de propriedade FHIR vira um método via o magic `__call` do PHP — o Flier intercepta chamadas de método desconhecidos e os grava como operações. As operações se acumulam em um log imutável e são aplicadas somente quando você pede um resultado — nada é enviado até que você chame um método terminal.
 
 ## Criando um recurso
 
@@ -57,7 +57,9 @@ $updated = Flier::resource('Patient', $existing)
 // ]
 ```
 
-> **Atenção:** chamar `->birthDate('1990-03-15')` em um recurso que já tem `birthDate` grava uma `AddOperation`, que **substitui** o valor existente. Se você quiser ser explícito sobre a intenção — especialmente ao gerar um documento FHIRPath Patch — use `->birthDate()->replace('1990-03-15')`. Isso gera uma operação `replace` em vez de `add`. Veja [PropertyProxy](pt-Property-Proxy) e [FHIRPath Patch](pt-FHIRPath-Patch).
+**Para construir ou editar um array:** `->birthDate('1990-03-15')` sempre funciona, independente de o campo já existir. O resultado é o mesmo.
+
+**Para gerar uma requisição FHIR Patch:** se você chamar `asFHIRPatch()` depois, o tipo da operação importa. `->birthDate('1990-03-15')` grava uma `AddOperation`, que vira `"type": "add"` no recurso `Parameters`. Alguns servidores FHIR mais estritos rejeitam uma operação `add` em um campo que já existe — nesse caso, use `->birthDate()->replace('1990-03-15')` para gravar uma `ReplaceOperation`. Para a maioria dos servidores e no uso cotidiano, a forma simples funciona. Veja [PropertyProxy](pt-Property-Proxy) e [FHIR Patch](pt-FHIRPath-Patch).
 
 ## Usando um driver
 
@@ -121,11 +123,11 @@ A mesma convenção com sufixo `Property` se aplica ao `SearchBuilder`. Por exem
 | `->algumaPropriedade()` | `PropertyProxy` | Retorna um proxy para edições cirúrgicas — veja [PropertyProxy](pt-Property-Proxy) |
 | `->useDriver($driver)` | `static` | Define o driver; aceita instância ou string de classe |
 | `->create()` | `mixed` | Semântica POST — aplica todas as ops ou delega ao driver |
-| `->update()` | `mixed` | Semântica PATCH — envia FHIRPath Patch se driver definido, senão aplica em memória |
+| `->update()` | `mixed` | Semântica PATCH — envia recurso `Parameters` de FHIR Patch se driver definido, senão aplica em memória |
 | `->put()` | `mixed` | Semântica PUT — substituição completa ou delega ao driver |
 | `->delete()` | `mixed` | Semântica DELETE — retorna array vazio ou delega ao driver |
 | `->toArray()` | `array` | Aplica todas as operações em ordem e retorna o array resultado |
-| `->asFHIRPatch()` | `array` | Gera um recurso FHIR `Parameters` para FHIRPath Patch |
+| `->asFHIRPatch()` | `array` | Gera um recurso `Parameters` de FHIR Patch a partir da lista de operações atual |
 | `->addOperation($op)` | `static` | Adiciona um objeto `Operation` pré-construído (usado internamente pelo `PropertyProxy`) |
 | `->getData()` | `array` | Retorna os dados brutos atuais antes de qualquer operação ser aplicada |
 | `->getOperations()` | `list<Operation>` | Retorna a lista de operações pendentes sem aplicá-las |

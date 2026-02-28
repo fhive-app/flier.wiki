@@ -1,8 +1,8 @@
-[← Voltar ao início](Home) | [🇺🇸 English](Macros)
+[🇺🇸 English](Macros)
 
 # Macros
 
-Tanto `ResourceBuilder` quanto `SearchBuilder` usam `Illuminate\Support\Traits\Macroable`. Isso significa que qualquer código pode registrar novos métodos neles no momento do boot — sem subclasses, sem modificar o código-fonte do pacote.
+Tanto `ResourceBuilder` quanto `SearchBuilder` usam `Illuminate\Support\Traits\Macroable`. Essa é uma trait do Laravel que permite adicionar novos métodos a uma classe em tempo de execução, sem criar subclasses nem modificar o código-fonte do pacote. Você registra um closure com um nome, e a partir daí pode chamá-lo como se fosse um método normal da classe.
 
 É assim que o Flier permanece pequeno enquanto suporta operações específicas de domínio (lookups de terminologia, execução de SQL on FHIR, etc.) por meio de módulos separados que registram macros em seus próprios `ServiceProvider::boot()`.
 
@@ -10,15 +10,17 @@ Tanto `ResourceBuilder` quanto `SearchBuilder` usam `Illuminate\Support\Traits\M
 
 Chame o método estático `::macro($name, $closure)` em `ResourceBuilder` ou `SearchBuilder` a partir de um método `ServiceProvider::boot()`.
 
-Dentro do closure, `$this` se refere à instância do builder. Adicione um docblock `/** @var ResourceBuilder $this */` para obter inferência de tipos na IDE.
+Dentro do closure, `$this` se refere à instância do builder — o objeto `ResourceBuilder` (ou `SearchBuilder`) real em que a macro foi chamada. O PHP vincula `$this` automaticamente quando um closure Macroable é invocado. Você pode chamar qualquer método público do builder de dentro da macro. Adicione um docblock `/** @var ResourceBuilder $this */` para obter inferência de tipos na IDE.
 
 ```php
 use FHIR\Flier\Builder\ResourceBuilder;
 
 // In a ServiceProvider::boot()
 ResourceBuilder::macro('summarize', function (): string {
+    // Quando um closure de macro é chamado em uma instância de ResourceBuilder,
+    // o PHP automaticamente vincula $this a esse ResourceBuilder.
+    // Você pode chamar qualquer método público do ResourceBuilder a partir daqui.
     /** @var ResourceBuilder $this */
-    // $this is the ResourceBuilder instance — all its methods are available
     $family    = $this->name()->value()[0]['family'] ?? 'Unknown';
     $birthDate = $this->birthDate()->value() ?? 'Unknown';
 

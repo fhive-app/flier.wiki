@@ -1,8 +1,8 @@
-[← Back to Home](Home) | [🇧🇷 Português](pt-Search-Builder)
+[🇧🇷 Português](pt-Search-Builder)
 
 # SearchBuilder
 
-`SearchBuilder` accumulates FHIR search parameters and either builds a search URL or delegates to a search driver. Like `ResourceBuilder`, every parameter name becomes a method via `__call` — there is no predefined list of parameters.
+`SearchBuilder` accumulates FHIR search parameters and either builds a search URL or delegates to a search driver. Like `ResourceBuilder`, every parameter name becomes a method via PHP's `__call` magic — you can call any search parameter name as a method, and Flier will record it. There is no predefined list of parameters.
 
 `Flier::search($resourceType)` creates a new `SearchBuilder` for the given resource type.
 
@@ -48,12 +48,12 @@ $bundle = Flier::search('Patient')
 // Sends: GET /Patient?family=Silva&birthdate=ge1990-01-01
 // Returns: decoded Bundle array (resourceType: 'Bundle', entry: [...])
 
-// Against a local index (fhive/flier-storage) — driver returns Collection<int, Resource>
+// Against a local search index (custom SearchDriver) — driver returns whatever your driver returns
 $resources = Flier::search('Patient')
     ->family('Silva')
-    ->useDriver(app(\FHIR\Flier\Drivers\SearchDriver::class))
+    ->useDriver(app(MyLocalSearchDriver::class))
     ->search();
-// Returns: Collection<int, Resource> from local storage
+// Returns: whatever your SearchDriver implementation returns (e.g. a Collection of results)
 ```
 
 Without a driver:
