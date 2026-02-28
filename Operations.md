@@ -1,4 +1,4 @@
-[← Back to Home](Home) | [🇧🇷 Português](Operations-pt)
+[← Back to Home](Home) | [🇧🇷 Português](pt-Operations)
 
 # Operations
 

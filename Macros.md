@@ -1,4 +1,4 @@
-[← Back to Home](Home) | [🇧🇷 Português](Macros-pt)
+[← Back to Home](Home) | [🇧🇷 Português](pt-Macros)
 
 # Macros
 

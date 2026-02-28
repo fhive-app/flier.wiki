@@ -50,4 +50,4 @@ Isso é exatamente o que `FHIRHttpDriver::update()` envia pela rede.
 
 ---
 
-[← Operações](Operations-pt) | [Próximo → SearchBuilder](Search-Builder-pt)
+[← Operações](pt-Operations) | [Próximo → SearchBuilder](pt-Search-Builder)

@@ -10,4 +10,4 @@ O `FlierServiceProvider` é descoberto automaticamente pelo Laravel. Nenhuma con
 
 ---
 
-[Próximo → ResourceBuilder](Resource-Builder-pt)
+[Próximo → ResourceBuilder](pt-Resource-Builder)

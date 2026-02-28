@@ -135,4 +135,4 @@ Flier::resource('Patient', $data)
 
 ---
 
-[← SearchBuilder](Search-Builder-pt) | [Próximo → Parseando Respostas](Parsing-Responses-pt)
+[← SearchBuilder](pt-Search-Builder) | [Próximo → Parseando Respostas](pt-Parsing-Responses)

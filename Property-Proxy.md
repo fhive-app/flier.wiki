@@ -1,4 +1,4 @@
-[← Back to Home](Home) | [🇧🇷 Português](Property-Proxy-pt)
+[← Back to Home](Home) | [🇧🇷 Português](pt-Property-Proxy)
 
 # PropertyProxy
 

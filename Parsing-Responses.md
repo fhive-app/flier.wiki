@@ -1,4 +1,4 @@
-[← Back to Home](Home) | [🇧🇷 Português](Parsing-Responses-pt)
+[← Back to Home](Home) | [🇧🇷 Português](pt-Parsing-Responses)
 
 # Parsing FHIR Responses
 

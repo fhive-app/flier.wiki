@@ -13,16 +13,16 @@
 * [Search Parameter Sources](Search-Parameter-Sources)
 
 **Documentação (PT)**
-* [Instalação](Installation-pt)
-* [ResourceBuilder](Resource-Builder-pt)
-* [PropertyProxy](Property-Proxy-pt)
-* [Operações](Operations-pt)
-* [FHIRPath Patch](FHIRPath-Patch-pt)
-* [SearchBuilder](Search-Builder-pt)
-* [Drivers](Drivers-pt)
-* [Parseando Respostas](Parsing-Responses-pt)
-* [Macros](Macros-pt)
-* [Fontes de Parâmetros](Search-Parameter-Sources-pt)
+* [Instalação](pt-Installation)
+* [ResourceBuilder](pt-Resource-Builder)
+* [PropertyProxy](pt-Property-Proxy)
+* [Operações](pt-Operations)
+* [FHIRPath Patch](pt-FHIRPath-Patch)
+* [SearchBuilder](pt-Search-Builder)
+* [Drivers](pt-Drivers)
+* [Parseando Respostas](pt-Parsing-Responses)
+* [Macros](pt-Macros)
+* [Fontes de Parâmetros](pt-Search-Parameter-Sources)
 
 **Links**
 * [GitHub](https://github.com/fhive-app/flier)

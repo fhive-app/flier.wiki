@@ -39,4 +39,4 @@ Entradas no Bundle sem chave `resource` são ignoradas silenciosamente.
 
 ---
 
-[← Drivers](Drivers-pt) | [Próximo → Macros](Macros-pt)
+[← Drivers](pt-Drivers) | [Próximo → Macros](pt-Macros)

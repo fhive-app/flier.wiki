@@ -67,4 +67,4 @@ Flier::search('Patient')
 
 ---
 
-[← FHIRPath Patch](FHIRPath-Patch-pt) | [Próximo → Drivers](Drivers-pt)
+[← FHIRPath Patch](pt-FHIRPath-Patch) | [Próximo → Drivers](pt-Drivers)

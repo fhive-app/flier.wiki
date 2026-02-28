@@ -57,4 +57,4 @@ Macros têm prioridade sobre o magic de propriedades FHIR. Se você registrar um
 
 ---
 
-[← Parseando Respostas](Parsing-Responses-pt) | [Próximo → Fontes de Parâmetros](Search-Parameter-Sources-pt)
+[← Parseando Respostas](pt-Parsing-Responses) | [Próximo → Fontes de Parâmetros](pt-Search-Parameter-Sources)

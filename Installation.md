@@ -1,4 +1,4 @@
-[← Back to Home](Home) | [🇧🇷 Português](Installation-pt)
+[← Back to Home](Home) | [🇧🇷 Português](pt-Installation)
 
 # Installation & Setup
 

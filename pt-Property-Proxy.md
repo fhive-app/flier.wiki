@@ -32,4 +32,4 @@ Flier::resource('Patient', $existing)
 
 ---
 
-[← ResourceBuilder](Resource-Builder-pt) | [Próximo → Operações](Operations-pt)
+[← ResourceBuilder](pt-Resource-Builder) | [Próximo → Operações](pt-Operations)

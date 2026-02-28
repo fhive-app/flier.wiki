@@ -1,4 +1,4 @@
-[← Back to Home](Home) | [🇧🇷 Português](Resource-Builder-pt)
+[← Back to Home](Home) | [🇧🇷 Português](pt-Resource-Builder)
 
 # ResourceBuilder
 

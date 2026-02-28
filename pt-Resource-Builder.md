@@ -105,4 +105,4 @@ A mesma convenção se aplica ao `SearchBuilder` — `->searchProperty('valor')`
 
 ---
 
-[← Instalação](Installation-pt) | [Próximo → PropertyProxy](Property-Proxy-pt)
+[← Instalação](pt-Installation) | [Próximo → PropertyProxy](pt-Property-Proxy)

@@ -1,4 +1,4 @@
-[← Back to Home](Home) | [🇧🇷 Português](Search-Builder-pt)
+[← Back to Home](Home) | [🇧🇷 Português](pt-Search-Builder)
 
 # SearchBuilder
 

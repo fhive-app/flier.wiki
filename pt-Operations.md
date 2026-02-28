@@ -30,4 +30,4 @@ $ops = $builder->getOperations(); // list<Operation>
 
 ---
 
-[← PropertyProxy](Property-Proxy-pt) | [Próximo → FHIRPath Patch](FHIRPath-Patch-pt)
+[← PropertyProxy](pt-Property-Proxy) | [Próximo → FHIRPath Patch](pt-FHIRPath-Patch)
